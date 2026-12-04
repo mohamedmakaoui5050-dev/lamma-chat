@@ -48,7 +48,15 @@ export default function App() {
 
   async function loadRooms() {
     const { data, error } = await supabase.from('rooms').select('*').order('created_at');
-    if (!error && data?.length) setRooms(data);
+    if (error) { setNotice('تعذر تحميل الغرف: ' + error.message); return; }
+    if (data?.length) { setRooms(data); return; }
+    const defaults = [
+      { name: 'الغرفة العامة', description: 'مساحة للجميع للحديث والتعارف', created_by: session.user.id },
+      { name: 'الأصدقاء', description: 'أحاديث يومية ولقاءات جميلة', created_by: session.user.id },
+      { name: 'سهرة لَمّة', description: 'سهرات وحديث هادئ', created_by: session.user.id }
+    ];
+    const created = await supabase.from('rooms').insert(defaults).select('*');
+    if (!created.error && created.data) setRooms(created.data);
   }
   async function loadMessages(roomId) {
     const { data, error } = await supabase.from('messages').select('*').eq('room_id', roomId).order('created_at').limit(100);
