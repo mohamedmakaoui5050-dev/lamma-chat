@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase, isConfigured } from './supabase';
 import { MessageCircle, Users, Plus, LogOut, ArrowRight, Send, Crown, LockKeyhole, Sparkles } from 'lucide-react';
 
