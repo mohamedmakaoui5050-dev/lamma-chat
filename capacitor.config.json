@@ -1,0 +1,8 @@
+{
+  "appId": "com.lamma.chat",
+  "appName": "لَمّة",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
