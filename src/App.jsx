@@ -11,6 +11,7 @@ const starterRooms = [
 export default function App() {
   const [session, setSession] = useState(null);
   const [profileName, setProfileName] = useState('');
+  const [guestName, setGuestName] = useState('زائر');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState('login');
@@ -70,6 +71,16 @@ export default function App() {
       : await supabase.auth.signUp({ email, password, options: { data: { display_name: profileName } } });
     setNotice(result.error?.message || (authMode === 'signup' ? 'تحقق من بريدك الإلكتروني لتأكيد الحساب.' : ''));
   }
+  async function enterAsGuest() {
+    setNotice('');
+    if (!isConfigured) { setNotice('الدخول كزائر يحتاج تفعيل الاتصال بالخادم أولاً.'); return; }
+    const name = guestName.trim() || 'زائر';
+    const { error } = await supabase.auth.signInAnonymously({ options: { data: { display_name: name, is_guest: true } } });
+    if (error) {
+      const msg = /anonymous|disabled|not enabled/i.test(error.message) ? 'ميزة دخول الزائر غير مفعّلة في إعدادات الخادم حالياً.' : 'تعذر الدخول كزائر: ' + error.message;
+      setNotice(msg);
+    }
+  }
   async function sendMessage(e) {
     e.preventDefault();
     const body = draft.trim();
@@ -96,21 +107,28 @@ export default function App() {
     <div className="auth-card">
       <div className="brand-mark"><MessageCircle size={30}/></div>
       <div className="brand">لَمّة</div><div className="brand-en">LAMMA</div>
-      <p className="tagline">مكان يجمعنا</p>
-      <div className="gold-line"/>
-      <h1>{authMode === 'login' ? 'مرحباً بعودتك' : 'انضم إلى لَمّة'}</h1>
-      <p className="muted">{authMode === 'login' ? 'سجّل دخولك لتدخل غرف الدردشة' : 'أنشئ حسابك وابدأ الحديث'}</p>
+      <p className="tagline">مكان يجمعنا</p><div className="gold-line"/>
+      <h1>{authMode === 'login' ? 'أهلاً بك في لَمّة' : 'إنشاء حساب جديد'}</h1>
+      <p className="muted">{authMode === 'login' ? 'اختر طريقة الدخول وابدأ الحديث' : 'أنشئ حسابك واحتفظ بملفك ورسائلك'}</p>
+      <div className="auth-tabs">
+        <button type="button" className={authMode === 'login' ? 'selected' : ''} onClick={()=>{setAuthMode('login');setNotice('');}}>دخول</button>
+        <button type="button" className={authMode === 'signup' ? 'selected' : ''} onClick={()=>{setAuthMode('signup');setNotice('');}}>حساب جديد</button>
+      </div>
       <form onSubmit={authenticate} className="auth-form">
-        {authMode === 'signup' && <input value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="اسمك داخل لَمّة" required />}
+        {authMode === 'signup' && <input value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="الاسم الذي سيظهر للآخرين" required />}
         <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="البريد الإلكتروني" required />
-        <input type="password" minLength="6" value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور (6 أحرف على الأقل)" required />
-        <button className="primary-btn" type="submit">{authMode === 'login' ? 'دخول' : 'إنشاء حساب'}</button>
+        <input type="password" minLength="6" value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور" required />
+        <button className="primary-btn" type="submit">{authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'}</button>
       </form>
+      <div className="auth-divider"><span>أو</span></div>
+      <div className="guest-entry">
+        <div className="guest-title"><Users size={18}/><b>الدخول كزائر</b></div>
+        <input value={guestName} onChange={e=>setGuestName(e.target.value)} placeholder="اسم مستعار (اختياري)" maxLength={24}/>
+        <button className="guest-btn" type="button" onClick={enterAsGuest}>ادخل الآن كزائر <ArrowRight size={17}/></button>
+        <small>دخول مباشر دون إنشاء حساب</small>
+      </div>
       {notice && <div className="notice">{notice}</div>}
-      <button className="text-btn" onClick={()=>{setAuthMode(authMode === 'login' ? 'signup' : 'login');setNotice('');}}>
-        {authMode === 'login' ? 'ليس لديك حساب؟ إنشاء حساب' : 'لديك حساب؟ تسجيل الدخول'}
-      </button>
-      {!isConfigured && <div className="setup-hint"><LockKeyhole size={16}/> المعاينة جاهزة، والتفعيل يتطلب إعداد Supabase.</div>}
+      {!isConfigured && <div className="setup-hint"><LockKeyhole size={16}/> يلزم ربط الخادم لتفعيل الدخول والدردشة.</div>}
     </div>
   </main>;
 
